@@ -1,23 +1,29 @@
-# Naomi's Coffee Club — App
+# Naomi's Coffee Club — Flutter app
 
-Flutter companion app skeleton. Matches the website's design tokens
-(`css/tokens.css` in `naomis-coffee-club/`) via `lib/theme/app_theme.dart`.
+Companion app for the café website in [`../naomis-coffee-club`](../naomis-coffee-club).
+It uses the same colours and fonts as the site (`css/tokens.css` → `lib/theme/app_theme.dart`).
 
-## Run it locally
+## Screens
 
-You need the Flutter SDK installed (`flutter doctor` should pass) —
-this can't be run or tested from where the code was generated.
+Five tabs with a bottom navigation bar: **Home**, **Menu**, **Events**, **Location**, **Info**.
+All menu content lives in one file, `lib/data/menu_data.dart`.
+
+## Run it
+
+Requires the [Flutter SDK](https://docs.flutter.dev/get-started/install) (`flutter doctor` should pass).
 
 ```
 flutter pub get
-flutter run
+flutter run          # or: flutter run -d chrome / windows / macos / linux
+flutter test
 ```
 
-## Status
+## Structure
 
-- [x] Theme (`lib/theme/app_theme.dart`) — colors/fonts from the site
-- [x] Navigation skeleton (`lib/main.dart`) — bottom nav across 5 tabs
-- [x] Empty screen stubs with placeholder text (Home, Menu, Events,
-      Location, Info)
-- [ ] Real screen content (menu data, events list, map/hours, about
-      text) — next step
+```
+lib/
+├── main.dart            # app entry, theme, 5-tab navigation
+├── theme/app_theme.dart # colours + typography shared with the website
+├── data/menu_data.dart  # menu categories and items
+└── screens/             # one file per tab
+```

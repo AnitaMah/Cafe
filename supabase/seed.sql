@@ -1,5 +1,5 @@
 -- Seed data for the Clay Bento redesign.
--- Menu content mirrors naomis_app/lib/data/menu_data.dart (now app/lib/data/menu_data.dart)
+-- Menu content mirrors app/lib/data/menu_data.dart
 -- and website/menu.html — keep all three in sync when the menu changes.
 
 insert into categories (name, sort_order) values

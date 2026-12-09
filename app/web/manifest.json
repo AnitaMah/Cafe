@@ -1,11 +1,11 @@
 {
-    "name": "cafe_app",
-    "short_name": "cafe_app",
+    "name": "Café — Flutter app",
+    "short_name": "Café",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Café ordering app — menu, cart and checkout.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

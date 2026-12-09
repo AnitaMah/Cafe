@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/menu_data.dart';
 import '../data/menu_repository.dart';
 import '../theme/app_theme.dart';
 
@@ -25,7 +24,7 @@ class MenuScreen extends StatefulWidget {
 }
 
 class _MenuScreenState extends State<MenuScreen> {
-  List<ClayMenuCategory> _categories = [];
+  List<MenuCategory> _categories = [];
   int _selectedIndex = 0;
 
   @override
@@ -82,9 +81,9 @@ class _MenuScreenState extends State<MenuScreen> {
             itemBuilder: (context, index) {
               final isActive = index == _selectedIndex;
               return _CategoryChip(
-                label: _categories[index].category.name,
+                label: _categories[index].name,
                 active: isActive,
-                activeColor: Color(_categories[index].clayColorValue),
+                activeColor: AppColors.clayCycle[index % AppColors.clayCycle.length],
                 onTap: () => setState(() => _selectedIndex = index),
               );
             },
@@ -94,6 +93,7 @@ class _MenuScreenState extends State<MenuScreen> {
         Expanded(
           child: _BentoGrid(
             category: selected,
+            color: AppColors.clayCycle[_selectedIndex % AppColors.clayCycle.length],
             onItemTap: _openItem,
           ),
         ),
@@ -142,15 +142,15 @@ class _CategoryChip extends StatelessWidget {
 /// spans the full width (the Clay Bento design's "hero tile" per category);
 /// the rest fill a 2-column grid below it.
 class _BentoGrid extends StatelessWidget {
-  final ClayMenuCategory category;
+  final MenuCategory category;
+  final Color color;
   final void Function(MenuItem item) onItemTap;
 
-  const _BentoGrid({required this.category, required this.onItemTap});
+  const _BentoGrid({required this.category, required this.color, required this.onItemTap});
 
   @override
   Widget build(BuildContext context) {
-    final items = category.category.items;
-    final color = Color(category.clayColorValue);
+    final items = category.items;
     if (items.isEmpty) return const SizedBox.shrink();
 
     final hero = items.first;

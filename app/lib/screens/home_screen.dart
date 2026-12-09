@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/menu_data.dart';
 import '../data/menu_repository.dart';
 import '../theme/app_theme.dart';
 
@@ -32,16 +31,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _load() async {
-    final status = await widget.repository.fetchLiveStatus();
+    final status = await widget.repository.watchLiveStatus().first;
     final menu = await widget.repository.fetchMenu();
     final coffee = menu.firstWhere(
-      (c) => c.category.name == 'Coffee',
+      (c) => c.name == 'Coffee',
       orElse: () => menu.first,
     );
     if (!mounted) return;
     setState(() {
       _liveStatus = status;
-      _featuredItem = coffee.category.items.first;
+      _featuredItem = coffee.items.first;
     });
   }
 

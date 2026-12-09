@@ -1,0 +1,7 @@
+# Flutter platform runners are generated boilerplate: keep them out of GitHub's language stats.
+app/android/** linguist-generated
+app/ios/** linguist-generated
+app/linux/** linguist-generated
+app/macos/** linguist-generated
+app/windows/** linguist-generated
+app/web/** linguist-generated

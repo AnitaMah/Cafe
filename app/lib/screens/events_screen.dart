@@ -57,7 +57,7 @@ class EventsScreen extends StatelessWidget {
             children: [
               Text(
                 event.date.toUpperCase(),
-                style: TextStyle(
+                style: const TextStyle(
                   color: AppColors.accent,
                   fontSize: 11,
                   letterSpacing: 1.5,
@@ -74,7 +74,7 @@ class EventsScreen extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 event.description,
-                style: TextStyle(color: AppColors.tan, fontSize: 14),
+                style: const TextStyle(color: AppColors.tan, fontSize: 14),
               ),
             ],
           ),

@@ -55,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'GOOD AFTERNOON',
             style: TextStyle(
               color: AppColors.accent,
@@ -194,7 +194,7 @@ class _FeaturedCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'SEASONAL',
             style: TextStyle(
               color: AppColors.accent,

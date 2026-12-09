@@ -1,10 +1,10 @@
-/// A single line in the cart: one item, one chosen size, its extras,
-/// and how many.
+/// A single line in the cart: one item, one size, a chosen set of
+/// extras, and how many of it.
 class CartLine {
   final String itemId;
   final String itemName;
-  final String sizeCode; // 'S' | 'M' | 'L'
-  final List<String> extras; // e.g. ['oat', 'shot']
+  final String sizeCode;
+  final List<String> extras;
   final int qty;
   final double unitPrice;
 
@@ -19,12 +19,34 @@ class CartLine {
 
   double get lineTotal => unitPrice * qty;
 
-  CartLine copyWith({int? qty}) => CartLine(
-        itemId: itemId,
-        itemName: itemName,
-        sizeCode: sizeCode,
-        extras: extras,
-        qty: qty ?? this.qty,
-        unitPrice: unitPrice,
-      );
+  /// Whether [other] is the same configuration (item + size + extras),
+  /// so adding it should bump [qty] instead of creating a new line.
+  bool sameConfigAs(CartLine other) {
+    if (itemId != other.itemId || sizeCode != other.sizeCode) return false;
+    if (extras.length != other.extras.length) return false;
+    final a = [...extras]..sort();
+    final b = [...other.extras]..sort();
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  CartLine copyWith({
+    String? itemId,
+    String? itemName,
+    String? sizeCode,
+    List<String>? extras,
+    int? qty,
+    double? unitPrice,
+  }) {
+    return CartLine(
+      itemId: itemId ?? this.itemId,
+      itemName: itemName ?? this.itemName,
+      sizeCode: sizeCode ?? this.sizeCode,
+      extras: extras ?? this.extras,
+      qty: qty ?? this.qty,
+      unitPrice: unitPrice ?? this.unitPrice,
+    );
+  }
 }

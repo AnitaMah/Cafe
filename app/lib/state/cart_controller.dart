@@ -1,43 +1,61 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/cart_line.dart';
 
-/// Holds the current cart. Plain [ChangeNotifier] on purpose — F3 hasn't
-/// settled on Riverpod vs Provider yet (issue #5); this has no
-/// dependency on either, so it drops into whichever wrapper F3 picks.
-class CartController extends ChangeNotifier {
-  final List<CartLine> _lines = [];
-
-  List<CartLine> get lines => List.unmodifiable(_lines);
-
-  double get subtotal =>
-      _lines.fold(0, (sum, line) => sum + line.lineTotal);
-
-  int get itemCount => _lines.fold(0, (sum, line) => sum + line.qty);
+/// Holds the cart as a flat list of [CartLine]s.
+///
+/// Adding a line that matches an existing one (same item, size, extras)
+/// bumps its quantity instead of appending a duplicate row.
+class CartController extends StateNotifier<List<CartLine>> {
+  CartController() : super(const []);
 
   void add(CartLine line) {
-    _lines.add(line);
-    notifyListeners();
+    final index = state.indexWhere((l) => l.sameConfigAs(line));
+    if (index == -1) {
+      state = [...state, line];
+      return;
+    }
+    final existing = state[index];
+    final updated = existing.copyWith(qty: existing.qty + line.qty);
+    state = [
+      ...state.sublist(0, index),
+      updated,
+      ...state.sublist(index + 1),
+    ];
   }
 
   void removeAt(int index) {
-    if (index < 0 || index >= _lines.length) return;
-    _lines.removeAt(index);
-    notifyListeners();
+    if (index < 0 || index >= state.length) return;
+    state = [...state.sublist(0, index), ...state.sublist(index + 1)];
   }
 
   void updateQty(int index, int qty) {
-    if (index < 0 || index >= _lines.length) return;
+    if (index < 0 || index >= state.length) return;
     if (qty <= 0) {
       removeAt(index);
       return;
     }
-    _lines[index] = _lines[index].copyWith(qty: qty);
-    notifyListeners();
+    final updated = state[index].copyWith(qty: qty);
+    state = [
+      ...state.sublist(0, index),
+      updated,
+      ...state.sublist(index + 1),
+    ];
   }
 
-  void clear() {
-    _lines.clear();
-    notifyListeners();
-  }
+  void clear() => state = const [];
 }
+
+final cartProvider = StateNotifierProvider<CartController, List<CartLine>>(
+  (ref) => CartController(),
+);
+
+final cartSubtotalProvider = Provider<double>((ref) {
+  final lines = ref.watch(cartProvider);
+  return lines.fold<double>(0, (sum, line) => sum + line.lineTotal);
+});
+
+final cartItemCountProvider = Provider<int>((ref) {
+  final lines = ref.watch(cartProvider);
+  return lines.fold<int>(0, (sum, line) => sum + line.qty);
+});

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/order_repository.dart';
 import '../models/cart_line.dart';
@@ -16,36 +17,32 @@ class _ClayColors {
   static const line = Color(0xFF4A3A26);
 }
 
-/// The cart tab: lines, subtotal, checkout. [cart] and [orderRepository]
-/// are passed in rather than looked up from a provider — F3 (issue #5)
-/// hasn't picked Riverpod vs Provider yet, so this stays wrapper-agnostic
-/// and gets wired into whichever is chosen at merge time.
-class CartScreen extends StatefulWidget {
-  final CartController cart;
+/// The cart tab: lines, subtotal, checkout. Reads [cartProvider] directly
+/// (Riverpod — the state-management decision F3/issue #5 settled on), so
+/// nothing needs to be threaded in from above besides [orderRepository].
+class CartScreen extends ConsumerStatefulWidget {
   final OrderRepository orderRepository;
 
   const CartScreen({
     super.key,
-    required this.cart,
     required this.orderRepository,
   });
 
   @override
-  State<CartScreen> createState() => _CartScreenState();
+  ConsumerState<CartScreen> createState() => _CartScreenState();
 }
 
-class _CartScreenState extends State<CartScreen> {
+class _CartScreenState extends ConsumerState<CartScreen> {
   bool _checkingOut = false;
 
-  Future<void> _checkout() async {
-    if (widget.cart.lines.isEmpty || _checkingOut) return;
+  Future<void> _checkout(List<CartLine> lines) async {
+    if (lines.isEmpty || _checkingOut) return;
     setState(() => _checkingOut = true);
 
     try {
-      final confirmation =
-          await widget.orderRepository.createOrder(widget.cart.lines);
+      final confirmation = await widget.orderRepository.createOrder(lines);
       if (!mounted) return;
-      widget.cart.clear();
+      ref.read(cartProvider.notifier).clear();
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => OrderConfirmationScreen(
@@ -67,12 +64,10 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: widget.cart,
-      builder: (context, _) {
-        final lines = widget.cart.lines;
-        return Container(
-          color: _ClayColors.cocoaBg,
+    final lines = ref.watch(cartProvider);
+    final subtotal = ref.watch(cartSubtotalProvider);
+    return Container(
+      color: _ClayColors.cocoaBg,
           child: SafeArea(
             child: Column(
               children: [
@@ -106,7 +101,8 @@ class _CartScreenState extends State<CartScreen> {
                           itemBuilder: (context, index) =>
                               _CartRow(
                             line: lines[index],
-                            onRemove: () => widget.cart.removeAt(index),
+                            onRemove: () =>
+                                ref.read(cartProvider.notifier).removeAt(index),
                           ),
                         ),
                 ),
@@ -123,7 +119,7 @@ class _CartScreenState extends State<CartScreen> {
                           const Text('Subtotal',
                               style: TextStyle(color: _ClayColors.fgMuted)),
                           Text(
-                            '€${widget.cart.subtotal.toStringAsFixed(2)}',
+                            '€${subtotal.toStringAsFixed(2)}',
                             style: const TextStyle(
                               color: _ClayColors.fg,
                               fontWeight: FontWeight.w700,
@@ -136,8 +132,9 @@ class _CartScreenState extends State<CartScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed:
-                              lines.isEmpty || _checkingOut ? null : _checkout,
+                          onPressed: lines.isEmpty || _checkingOut
+                              ? null
+                              : () => _checkout(lines),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _ClayColors.accentCoral,
                             foregroundColor: _ClayColors.accentInk,
@@ -169,8 +166,6 @@ class _CartScreenState extends State<CartScreen> {
               ],
             ),
           ),
-        );
-      },
     );
   }
 }

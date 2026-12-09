@@ -48,7 +48,7 @@ class EventsScreen extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.espresso,
+            color: AppColors.surface2,
             border: Border.all(color: AppColors.tan.withValues(alpha: 0.3)),
             borderRadius: BorderRadius.circular(2),
           ),

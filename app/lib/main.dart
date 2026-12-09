@@ -27,7 +27,7 @@ class CafeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: "Corner Café",
+      title: "Café",
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       home: const RootNav(),
@@ -56,7 +56,7 @@ class _RootNavState extends State<RootNav> {
   /// "View menu" shortcuts can jump to another tab directly.
   late final List<Widget> _screens = [
     HomeScreen(onNavigate: _onTap),
-    const MenuScreen(),
+    MenuScreen(),
     const EventsScreen(),
     const LocationScreen(),
     const InfoScreen(),
@@ -81,7 +81,7 @@ class _RootNavState extends State<RootNav> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("CORNER CAFÉ")),
+      appBar: AppBar(title: const Text("CAFÉ")),
       body: IndexedStack(
         index: _selectedIndex,
         children: _screens,

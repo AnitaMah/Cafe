@@ -1,37 +1,30 @@
-# Corner Café — café website & app template
+# Café — Clay Bento app
 
-A responsive café website and a matching Flutter app, built as a design-and-code portfolio project. **Corner Café** is a fictional café: all names, the address and the menu are placeholders, so the template can be adapted to any real café.
+A café ordering app, built as a design-and-code portfolio project. The café itself is fictional: all names, the address and the menu are placeholders, so the template can be adapted to any real café.
 
-**Live site:** https://anitamah.github.io/Cafe/website/
-**Case study:** https://anitamah.github.io/Cafe/case-study.html
+**Live app:** https://anitamah.github.io/Cafe/
 
 ## What's inside
 
 | Folder | What it is | Stack |
 |---|---|---|
-| [`website/`](website) | Website: home, menu, gallery with lightbox, events, opening hours, embedded map | HTML, CSS (custom properties, Grid), vanilla JS |
-| [`app/`](app) | Mobile/desktop app with the same design: Home, Menu, Events, Location, Info | Flutter / Dart |
+| [`app/`](app) | The app: Home, Menu, Events, Location, Info | Flutter / Dart |
+| [`supabase/`](supabase) | Backend: menu/order schema, RLS, Edge Functions | Postgres, Deno |
 
-## Highlights
-
-- **Mobile-first layout** with a single breakpoint; CSS split into one file per section
-- **One design system**: colours and fonts are defined once in `website/css/tokens.css` and mirrored in the app theme
-- **No backend, no build step** for the website; hosted on GitHub Pages
-- Custom 404 page, favicon and social-share preview
+See [`README-backend.md`](README-backend.md) for the backend schema and API, and [`docs/`](docs) for the design checklist and QA protocol.
 
 ## Adapt it to a real café
 
-1. Replace the name, address and hours in `website/index.html`, `website/menu.html` and `app/lib/screens/`
-2. Edit the menu in `website/menu.html` and `app/lib/data/menu_data.dart`
-3. Change colours and fonts in `website/css/tokens.css` and `app/lib/theme/app_theme.dart`
-4. Swap the placeholder images and update the map link and the Instagram link
+1. Replace the name, address and hours in `app/lib/screens/`
+2. Edit the menu in `app/lib/data/menu_data.dart` (and `supabase/seed.sql` if using the real backend)
+3. Change colours and fonts in `app/lib/theme/app_theme.dart`
 
 ## Run locally
 
-Website: open `website/index.html` in a browser, or run:
-
 ```bash
-python3 -m http.server   # then visit http://localhost:8000/website/
+cd app
+flutter pub get
+flutter run -d chrome   # or any connected device
 ```
 
-App: see [`app/README.md`](app/README.md).
+The live app above deploys automatically from `main` via `.github/workflows/deploy-pages.yml` whenever `app/` changes.

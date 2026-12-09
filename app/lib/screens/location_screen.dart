@@ -27,7 +27,7 @@ class LocationScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'VISIT',
             style: TextStyle(
               color: AppColors.accent,
@@ -52,7 +52,7 @@ class LocationScreen extends StatelessWidget {
           const _HoursRow(label: 'Mon – Thu', hours: '9:00 – 21:00'),
           const _HoursRow(label: 'Fri – Sun', hours: '9:00 – 23:00'),
           const SizedBox(height: 16),
-          Text(
+          const Text(
             'No reservations — just come as you are.',
             style: TextStyle(
               color: AppColors.tan,

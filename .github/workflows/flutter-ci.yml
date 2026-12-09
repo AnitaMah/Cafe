@@ -1,0 +1,40 @@
+name: Flutter CI
+
+on:
+  push:
+    branches:
+      - feature/clay-bento-app
+  pull_request:
+    branches:
+      - feature/clay-bento-app
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          # Pinned, not "channel: stable" — a floating channel silently
+          # picks up whatever's newest on the runner the day CI happens to
+          # run, which can be ahead of every contributor's local SDK (as it
+          # was here: a newer stable deprecated `package:flutter/material.dart`
+          # itself, failing analyze on lints nobody saw locally). Bump this
+          # deliberately, in its own commit, when the project is ready to
+          # move — not as a side effect of time passing.
+          flutter-version: "3.47.4"
+
+      - name: Install dependencies
+        run: flutter pub get
+        working-directory: app
+
+      - name: Analyze
+        run: flutter analyze
+        working-directory: app
+
+      - name: Run tests
+        run: flutter test
+        working-directory: app

@@ -13,7 +13,7 @@ class InfoScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'OUR STORY',
             style: TextStyle(
               color: AppColors.accent,
@@ -37,7 +37,7 @@ class InfoScreen extends StatelessWidget {
           const SizedBox(height: 32),
           Divider(color: AppColors.tan.withValues(alpha: 0.3)),
           const SizedBox(height: 24),
-          Text(
+          const Text(
             'HIRING',
             style: TextStyle(
               color: AppColors.accent,

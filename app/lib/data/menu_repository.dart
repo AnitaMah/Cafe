@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'menu_data.dart' as static_menu;
+
 /// A single orderable item within a [MenuCategory].
 class MenuItem {
   final String id;
@@ -19,6 +21,9 @@ class MenuItem {
     required this.basePrice,
     required this.clayColor,
   });
+
+  /// Pre-formatted price for display, e.g. `"€14.50"`.
+  String get price => '€${basePrice.toStringAsFixed(2)}';
 
   factory MenuItem.fromJson(Map<String, dynamic> json) => MenuItem(
         id: json['id'].toString(),
@@ -92,9 +97,52 @@ class LiveStatus {
   }
 }
 
+/// Where the Home and Menu screens get their data.
+///
+/// [MockMenuRepository] stands in until a real backend is wired up;
+/// [SupabaseMenuRepository] (optionally wrapped in [CachedMenuRepository])
+/// is the real implementation per the backend contract. Screens depend on
+/// this interface, never on where the data actually comes from.
 abstract class MenuRepository {
   Future<List<MenuCategory>> fetchMenu();
   Stream<LiveStatus> watchLiveStatus();
+}
+
+/// Serves the static sample menu from `menu_data.dart` — converted into
+/// this repository's shape — plus a fixed [LiveStatus] sample. Used by
+/// screens' default constructors until a real repository is injected.
+class MockMenuRepository implements MenuRepository {
+  static const _clayCycle = ['yellow', 'mint', 'berry', 'lilac', 'coral'];
+
+  @override
+  Future<List<MenuCategory>> fetchMenu() async {
+    return [
+      for (var i = 0; i < static_menu.menuData.length; i++)
+        MenuCategory(
+          id: i.toString(),
+          name: static_menu.menuData[i].name,
+          items: [
+            for (var j = 0; j < static_menu.menuData[i].items.length; j++)
+              MenuItem(
+                id: '$i-$j',
+                name: static_menu.menuData[i].items[j].name,
+                description: static_menu.menuData[i].items[j].description,
+                basePrice: double.parse(
+                  static_menu.menuData[i].items[j].price.replaceAll('€', ''),
+                ),
+                clayColor: _clayCycle[i % _clayCycle.length],
+              ),
+          ],
+        ),
+    ];
+  }
+
+  @override
+  Stream<LiveStatus> watchLiveStatus() => Stream.value(const LiveStatus(
+        queueLevel: 'Moderate queue',
+        roastOnBar: 'Light roast on bar',
+        tablesFree: '3 tables free',
+      ));
 }
 
 /// Reads categories/items (joined) and live status from Supabase, and

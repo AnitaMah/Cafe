@@ -28,6 +28,27 @@ abstract class OrderRepository {
   Future<OrderConfirmation> createOrder(List<CartLine> lines);
 }
 
+/// Stands in for the real backend until the `create-order` function is
+/// wired up. No network calls — just enough to exercise the checkout
+/// flow end to end.
+class MockOrderRepository implements OrderRepository {
+  @override
+  Future<OrderConfirmation> createOrder(List<CartLine> lines) async {
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    final subtotal = lines.fold<double>(0, (sum, l) => sum + l.lineTotal);
+    final code =
+        'A${(DateTime.now().millisecondsSinceEpoch ~/ 1000) % 10}-'
+        '${(100 + DateTime.now().millisecond).toString().padLeft(3, '0')}';
+
+    return OrderConfirmation(
+      orderCode: code,
+      subtotal: subtotal,
+      readyBy: DateTime.now().add(const Duration(minutes: 12)),
+    );
+  }
+}
+
 /// Sends the cart to the `create-order` Edge Function, which is the
 /// only place order totals are actually computed — this repository
 /// never trusts [CartLine.unitPrice] for the final charge, it only

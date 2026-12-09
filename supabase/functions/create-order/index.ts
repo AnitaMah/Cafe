@@ -73,24 +73,41 @@ Deno.serve(async (req) => {
     throw err;
   }
 
-  const orderCode = generateOrderCode();
   const readyBy = readyByFromNow(12);
 
-  const { data: order, error: orderErr } = await supabase
-    .from("orders")
-    .insert({
-      order_code: orderCode,
-      status: "placed",
-      subtotal: priced.subtotal,
-      ready_by: readyBy.toISOString(),
-    })
-    .select("id")
-    .single();
+  // order_code collisions should be rare (see generateOrderCode's entropy
+  // note) but aren't impossible — retry a few times on the unique
+  // constraint (Postgres 23505) instead of failing the whole order.
+  let order: { id: string } | null = null;
+  let orderCode = "";
+  for (let attempt = 0; attempt < 5 && !order; attempt++) {
+    orderCode = generateOrderCode();
+    const { data, error } = await supabase
+      .from("orders")
+      .insert({
+        order_code: orderCode,
+        status: "placed",
+        subtotal: priced.subtotal,
+        ready_by: readyBy.toISOString(),
+      })
+      .select("id")
+      .single();
 
-  if (orderErr || !order) {
-    return new Response(JSON.stringify({ error: "failed to create order" }), {
-      status: 500,
-    });
+    if (!error) {
+      order = data;
+    } else if (error.code !== "23505") {
+      return new Response(
+        JSON.stringify({ error: "failed to create order" }),
+        { status: 500 },
+      );
+    }
+  }
+
+  if (!order) {
+    return new Response(
+      JSON.stringify({ error: "failed to allocate an order code, try again" }),
+      { status: 500 },
+    );
   }
 
   const { error: lineErr } = await supabase.from("order_items").insert(

@@ -92,7 +92,46 @@ Deno.test("rejects qty < 1", () => {
         catalog,
       ),
     OrderValidationError,
-    "qty must be an integer >= 1",
+    "qty must be an integer between 1 and",
+  );
+});
+
+Deno.test("rejects qty above the per-line cap", () => {
+  assertThrows(
+    () =>
+      priceOrder(
+        [{ item_id: "espresso-orange", size_code: "S", extras: [], qty: 21 }],
+        catalog,
+      ),
+    OrderValidationError,
+    "qty must be an integer between 1 and",
+  );
+});
+
+Deno.test("rejects more lines than the per-order cap", () => {
+  const tooManyLines = Array.from({ length: 51 }, () => ({
+    item_id: "espresso-orange",
+    size_code: "S",
+    extras: [] as string[],
+    qty: 1,
+  }));
+  assertThrows(
+    () => priceOrder(tooManyLines, catalog),
+    OrderValidationError,
+    "at most",
+  );
+});
+
+Deno.test("rejects more extras than the per-line cap", () => {
+  const tooManyExtras = Array.from({ length: 11 }, () => "oat");
+  assertThrows(
+    () =>
+      priceOrder(
+        [{ item_id: "espresso-orange", size_code: "S", extras: tooManyExtras, qty: 1 }],
+        catalog,
+      ),
+    OrderValidationError,
+    "at most",
   );
 });
 

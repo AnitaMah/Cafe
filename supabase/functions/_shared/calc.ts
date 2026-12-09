@@ -49,11 +49,21 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/** Per-line and per-order caps. Not business rules — purely to stop a
+ * single request from generating an absurd bill or an oversized row
+ * (unbounded `qty`/array lengths are a cheap denial-of-service/abuse
+ * vector against an endpoint any holder of the public anon key can call). */
+export const MAX_QTY_PER_LINE = 20;
+export const MAX_EXTRAS_PER_LINE = 10;
+export const MAX_LINES_PER_ORDER = 50;
+
 /** Validates one input line against the catalog and prices it. Throws
  * OrderValidationError (→ HTTP 400) on any unknown id/code or bad qty. */
 export function priceLine(input: OrderItemInput, catalog: Catalog): PricedLine {
-  if (!Number.isInteger(input.qty) || input.qty < 1) {
-    throw new OrderValidationError(`qty must be an integer >= 1, got ${input.qty}`);
+  if (!Number.isInteger(input.qty) || input.qty < 1 || input.qty > MAX_QTY_PER_LINE) {
+    throw new OrderValidationError(
+      `qty must be an integer between 1 and ${MAX_QTY_PER_LINE}, got ${input.qty}`,
+    );
   }
 
   const item = catalog.items.find((i) => i.id === input.item_id);
@@ -67,6 +77,11 @@ export function priceLine(input: OrderItemInput, catalog: Catalog): PricedLine {
   }
 
   const extras = input.extras ?? [];
+  if (extras.length > MAX_EXTRAS_PER_LINE) {
+    throw new OrderValidationError(
+      `at most ${MAX_EXTRAS_PER_LINE} extras per line, got ${extras.length}`,
+    );
+  }
   let extrasDelta = 0;
   for (const code of extras) {
     const extra = catalog.extras.find((e) => e.code === code);
@@ -96,16 +111,25 @@ export function priceOrder(
   if (!Array.isArray(inputs) || inputs.length === 0) {
     throw new OrderValidationError("items must be a non-empty array");
   }
+  if (inputs.length > MAX_LINES_PER_ORDER) {
+    throw new OrderValidationError(
+      `at most ${MAX_LINES_PER_ORDER} lines per order, got ${inputs.length}`,
+    );
+  }
   const lines = inputs.map((input) => priceLine(input, catalog));
   const subtotal = round2(lines.reduce((sum, l) => sum + l.line_total, 0));
   return { lines, subtotal };
 }
 
-/** Order code like "A1-024": one letter, one digit, dash, three digits. */
+/** Order code like "A1-0472": one letter, one digit, dash, four digits.
+ * `get-order` has no auth beyond knowing this code, so it needs enough
+ * entropy (26 * 10 * 10,000 ≈ 2.6M combinations) that guessing one isn't
+ * practical — short alphanumeric codes stay easy to read back to a
+ * customer at the counter without being a realistic enumeration target. */
 export function generateOrderCode(): string {
   const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
   const digit = Math.floor(Math.random() * 10);
-  const tail = Math.floor(Math.random() * 1000).toString().padStart(3, "0");
+  const tail = Math.floor(Math.random() * 10000).toString().padStart(4, "0");
   return `${letter}${digit}-${tail}`;
 }
 

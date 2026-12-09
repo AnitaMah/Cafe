@@ -189,3 +189,51 @@ The pricing/validation logic lives in `supabase/functions/_shared/calc.ts`, kept
 ```bash
 deno test supabase/functions/create-order/test.ts
 ```
+
+## Security
+
+Threat model: both Edge Functions are reachable by anyone holding the
+public `anon` key — which is, by design, public (it ships inside the
+Flutter app). RLS is the real access boundary, not secrecy of that key.
+
+**Already handled in code:**
+- `orders`/`order_items` have **no RLS policy at all** for `anon` —
+  only the service-role key (server-side, inside the Edge Functions)
+  can read or write them. A client can never set its own price.
+- `create-order` always recomputes `unit_price`/`subtotal` server-side
+  from the catalog tables; the client's `unitPrice` (used only for the
+  UI's optimistic preview) is never trusted for the charge.
+- Per-request caps in `calc.ts` (`MAX_QTY_PER_LINE = 20`,
+  `MAX_EXTRAS_PER_LINE = 10`, `MAX_LINES_PER_ORDER = 50`) stop a single
+  request from generating an absurd bill or an oversized `order_items`
+  row — unbounded `qty`/array lengths are a cheap abuse vector against
+  an endpoint anyone with the anon key can call.
+- `order_code` has ~2.6M possible values (1 letter + 1 digit + 4-digit
+  tail) and `create-order` retries on a `23505` unique-violation instead
+  of failing the order — enough entropy that `get-order` (which has
+  **no auth beyond knowing the code**) isn't a realistic enumeration
+  target, while the code stays short enough to read back at a counter.
+- All Supabase queries go through the client SDK's parameterized
+  query builder (`.eq()`, `.select()`, …) — no raw SQL string
+  concatenation anywhere, so there's no injection surface in these
+  functions.
+
+**Not handled in code — needs an infrastructure/product decision by
+whoever owns the Supabase project, not a code change:**
+- **No rate limiting on `create-order`.** Nothing here stops a script
+  from spamming orders. Supabase's dashboard has project-level rate
+  limiting for Edge Functions (Settings → API) — turn it on and tune it
+  before this goes live with real traffic. If abuse is a real problem,
+  the next step up is a CAPTCHA (e.g. Cloudflare Turnstile) on the
+  checkout button client-side.
+- **No monitoring/alerting on order volume.** A spike (bot or otherwise)
+  will just sit in the `orders` table until someone looks. Worth a
+  simple dashboard or alert once this is live.
+- **Service-role key rotation.** It's set once in Edge Function secrets
+  and never touched again by anything here — if it ever leaks (e.g.
+  pasted somewhere public by mistake), it must be rotated from the
+  Supabase dashboard; nothing in this codebase detects that on its own.
+- **CORS** isn't configured on either function, which means a browser
+  (Flutter Web) build can't call them as-is. Mobile/desktop builds are
+  unaffected. Add `Access-Control-Allow-Origin` handling if a web build
+  is ever shipped — don't default it to `*` for `create-order`.
